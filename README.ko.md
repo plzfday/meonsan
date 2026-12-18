@@ -136,6 +136,7 @@ make install      # 제거는 make uninstall
 - **"연속으로 20분 사용"이 아니라 "20분 간격"입니다.** 정확하게 세려면 상주 프로세스가 필요해서, 리소스 0이라는 목표와 맞바꾸지 않았습니다.
 - **알림창이 키보드 포커스를 가져갑니다.** 알림창이 떠 있는 동안 친 글자는 원래 앱에 들어가지 않습니다. Enter로 닫히지는 않으며, 창이 닫히면 포커스가 원래 앱으로 돌아옵니다. 테스트 방법은 [docs/manual-test.md](docs/manual-test.md)에 있습니다.
 - **방해 금지 모드에서도 알림이 뜹니다.** 집중할 때일수록 눈을 쉬어야 한다고 봐서 일부러 그렇게 뒀습니다. 집중 모드 상태를 읽으려면 권한이 필요하기도 합니다. 꼭 꺼야 할 때는 `meonsan-pause`를 쓰세요.
+- **화면 녹화에 알림창이 찍힙니다.** 화면 전체를 공유할 때도 같을 것으로 봅니다(직접 확인하지는 않았습니다). 발표나 화면 공유 전에는 `meonsan-pause`를 쓰세요.
 - **잠자기에서 깨어날 때** launchd가 밀린 실행을 바로 처리해서 알림이 일찍 뜰 수 있습니다. 자리 비움 검사가 대부분 걸러 줍니다.
 
 [^1]: Talens-Estarelles C. 외, "The effects of breaks on digital eye strain, dry eye and binocular vision: Testing the 20-20-20 rule", *Contact Lens and Anterior Eye* 46(2), 2023. [PubMed 35963776](https://pubmed.ncbi.nlm.nih.gov/35963776/). 대조군이 없는 소규모 연구이고, 눈물막과 안구 표면 수치는 변하지 않았습니다.

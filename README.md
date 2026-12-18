@@ -138,6 +138,7 @@ After you change the source, run `make install` again.
 - **"Every 20 minutes", not "after 20 minutes of continuous use".** Counting continuous use needs a resident process, and that would break the zero-resource goal.
 - **The notice takes keyboard focus.** While the notice is on screen, what you type does not reach your app. Enter does not close the notice, and when it closes, focus returns to your app. See [docs/manual-test.md](docs/manual-test.md) to test this yourself.
 - **The notice appears in Do Not Disturb.** This is on purpose: focused work is when your eyes need the break most. Reading the Focus state would also need a permission. When you must turn it off, use `meonsan-pause`.
+- **Screen recordings capture the notice.** Sharing your whole screen probably shows it too (not tested). Before a talk or a screen share, run `meonsan-pause`.
 - **After waking from sleep**, launchd runs the missed job right away, so a notice can appear early. The away check filters out most of these.
 
 [^1]: Talens-Estarelles C. et al., "The effects of breaks on digital eye strain, dry eye and binocular vision: Testing the 20-20-20 rule", *Contact Lens and Anterior Eye* 46(2), 2023. [PubMed 35963776](https://pubmed.ncbi.nlm.nih.gov/35963776/). This was a small study with no control group, and tear film and ocular surface measurements did not change.
