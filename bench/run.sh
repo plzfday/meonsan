@@ -1,6 +1,7 @@
 #!/bin/bash
 # Usage: bench/run.sh [runs]. Interleaves every binary per round; prints median and range.
-# Each meonsan run pops a real 20 s dialog (1 per round), so keep runs small.
+# Each meonsan run pops a real 20 s dialog (2 per round with Rust), so keep runs small.
+# Keep using the keyboard or mouse: after 5 idle minutes meonsan skips the dialog and the numbers change.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 N=${1:-5}
@@ -8,7 +9,15 @@ B=build/bench; mkdir -p $B
 clang -O2 bench/empty.c -o $B/empty-libsystem
 clang -O2 bench/empty.c -framework IOKit -o $B/empty-iokit
 clang -O2 bench/empty.c -framework CoreFoundation -framework IOKit -o $B/empty-cf-iokit
-BINS=(build/meonsan $B/empty-cf-iokit $B/empty-iokit $B/empty-libsystem)
+BINS=(build/meonsan)
+# The Rust no_std version with the same behavior, when a Rust toolchain is installed.
+PATH="$HOME/.cargo/bin:$PATH"
+if command -v cargo >/dev/null; then
+  (cd bench/rust && cargo build --release -q)
+  cp bench/rust/target/release/meonsan $B/meonsan-rust
+  BINS+=($B/meonsan-rust)
+fi
+BINS+=($B/empty-cf-iokit $B/empty-iokit $B/empty-libsystem)
 OUT=$B/raw.tsv; : > $OUT
 for ((r = 0; r < N; r++)); do
   for b in "${BINS[@]}"; do

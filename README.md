@@ -64,28 +64,28 @@ meonsan only sends the request and exits, so it is not running even while the wi
 ## Measurements
 
 Does the assembly actually matter? I measured it.
-meonsan and empty programs ran 25 times, interleaved, on an Apple Silicon Mac.
+meonsan, a Rust version with the same behavior (`no_std`, `opt-level="z"`, LTO; in `bench/rust`), and empty programs ran 25 times, interleaved, on an Apple Silicon Mac.
 The values are medians.
 
 | Program | Max RSS | Memory footprint | Instructions retired | File size |
 |---|---|---|---|---|
 | **meonsan (arm64 assembly)** | **5,168 KB** | **1,504 KB** | **21.6M** | **33 KB** |
+| Rust `no_std` version, same behavior | 5,232 KB | 1,552 KB | 21.7M | 49 KB |
 | Empty `main()` + CoreFoundation + IOKit | 5,072 KB | 1,504 KB | 20.8M | |
 | Empty `main()` (libSystem only) | 1,648 KB | 1,120 KB | 11.2M | |
 
 96% of the cost of a run is an empty program loading CoreFoundation.
 meonsan's own code accounts for about 0.8M instructions and about 96 KB of memory.
 
-During development I also compared a Rust version with the same behavior (`no_std`, `opt-level="z"`, LTO).
-Assembly won on every metric, but only by 64 KB of max RSS, 48 KB of footprint, and 16 KB of file size.
-That Rust version is not in this repository, so you cannot reproduce this comparison.
+Assembly beat Rust on every metric, and for max RSS and footprint the two ranges never overlapped across the 25 runs.
+Still, the gap is only 64 KB of max RSS, 48 KB of footprint, and 16 KB of file size.
 
 Removing the resident process saves far more than changing the language.
 And all of this cost happens once every 20 minutes, usually for less than 0.01 s.
 These measurements ran without the icon.
 With the icon, as installed, max RSS grows by 48 KB and the footprint and instruction count stay the same (5 runs).
 
-To measure it yourself, run `make bench` (5 runs) or `bench/run.sh 25`.
+To measure it yourself, run `make bench` (5 runs) or `bench/run.sh 25`. If a Rust toolchain (`cargo`) is installed, it measures the Rust version too.
 Each round shows a real notice window.
 
 ## Install
