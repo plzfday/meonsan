@@ -1,135 +1,143 @@
-# 먼산 (meonsan)
+# meonsan
 
-**개발자에게 중요한 눈 건강, 20-20-20 규칙으로 지켜보세요.**
+**English** | [한국어](README.ko.md)
 
-20분마다, 20초 동안, 6m(20피트) 이상 떨어진 곳을 바라보게 해 주는 macOS 알리미입니다.
-기다리는 동안 메모리를 1바이트도 쓰지 않습니다. 기다리는 동안에는 프로세스 자체가 없기 때문입니다.
+**A 20-20-20 eye-break reminder for macOS that uses no memory while it waits, because nothing is running.**
 
-<p align="center"><img src="docs/notice.png" width="300" alt="먼 산 볼 시간 알림창"></p>
+Every 20 minutes, meonsan reminds you to look at something at least 20 feet (6 m) away for 20 seconds.
+Between reminders there is no process at all: no daemon, no menu bar icon, no background timer.
+
+The name is Korean. *Meon san* (먼 산) means "a distant mountain", and "looking at the distant mountains" is the Korean phrase for staring into the distance.
+
+<p align="center"><img src="docs/notice.png" width="300" alt="The meonsan notice window"></p>
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/plzfday/meonsan/main/install.sh | sh
 ```
 
-터미널에 한 줄 붙여 넣으면 끝입니다. 20분 뒤 첫 알림이 뜹니다.
+That is the whole setup. The first reminder appears 20 minutes later.
 
-## 왜 필요한가
+> [!NOTE]
+> The notice text is in Korean. To change it, see [Customize](#customize).
 
-모니터를 오래 보면 눈은 가까운 거리에 초점을 고정한 채 깜빡임도 줄어듭니다.
-20-20-20 규칙은 이걸 끊어 주는 가장 간단한 습관입니다.
+## Why
 
-영국 Aston 대학교 연구팀은 증상이 있는 컴퓨터 사용자 29명에게 2주 동안 20-20-20 알림을 보냈습니다.
-디지털 눈 피로와 안구건조 증상이 줄었습니다.
-그런데 알림을 끄고 1주가 지나자 개선 효과가 사라졌습니다.[^1]
+When you look at a screen for a long time, your eyes stay focused at a short distance and you blink less.
+The 20-20-20 rule is the simplest habit that breaks this.
 
-결국 규칙을 아는 것만으로는 부족하고, 알림이 **계속 켜져 있어야** 효과가 유지된다는 뜻입니다.
-그래서 먼산은 하루 종일, 1년 내내 켜 둬도 부담 없는 것을 1순위 목표로 삼았습니다.
+A team at Aston University sent 20-20-20 reminders to 29 symptomatic computer users for two weeks.
+Their digital eye strain and dry eye symptoms decreased.
+One week after the reminders stopped, the improvement was gone.[^1]
 
-## 특징
+Knowing the rule is not enough. The reminder has to **stay on** for the effect to last.
+So meonsan's first goal is to cost nothing when it runs all day, every day.
 
-- **대기 중 리소스 0.** 상주하는 프로세스, 메뉴바 아이콘, 백그라운드 타이머가 없습니다. macOS에 원래 떠 있는 `launchd`가 20분마다 깨워 줍니다.
-- **33KB, 손으로 쓴 arm64 어셈블리.** 실행 파일 하나가 하는 일의 전부입니다. 깨어나서 알림을 띄우고 곧바로 종료합니다. 보통 0.01초 안에 끝나고, 처음 한 번 디스크에서 불러올 때도 0.3초를 넘지 않았습니다.
-- **알아서 닫히는 창.** 알림창은 정확히 20초 뒤 사라집니다. 창이 닫히면 다시 화면을 보면 됩니다. 버튼을 누를 필요가 없습니다.
-- **자리에 없으면 조용히.** 5분 넘게 키보드와 마우스 입력이 없으면 알림을 건너뜁니다. 회의에 다녀왔는데 알림창이 쌓여 있는 일이 없습니다.
-- **권한 요청 없음.** 알림 권한, 손쉬운 사용 권한, 앱 번들 모두 필요 없습니다.
-- **설치와 제거가 각각 명령어 한 줄.** 컴파일러도, Homebrew도, 관리자 비밀번호도 필요 없습니다.
+## Features
 
-## 설계: 어셈블리보다 큰 최적화는 "존재하지 않는 것"
+- **Zero resources while waiting.** `launchd`, which macOS already runs, starts meonsan every 20 minutes.
+- **33 KB of hand-written arm64 assembly.** The binary starts, shows the notice, and exits. A run usually takes under 0.01 s, and a cold start from disk took no more than 0.3 s.
+- **The notice closes itself.** The window disappears after exactly 20 seconds. When it closes, go back to your screen. You do not need to click anything.
+- **Quiet when you are away.** If there was no keyboard or mouse input for more than 5 minutes, meonsan skips the notice. You do not come back from a meeting to a stack of windows.
+- **No permissions.** meonsan needs no notification permission, no Accessibility permission, and no app bundle.
+- **One command to install, one to remove.** No compiler, no Homebrew, and no administrator password.
 
-"세상에서 리소스를 가장 적게 쓰는 프로그램"이라는 목표로 시작했습니다.
-처음엔 어셈블리로 작은 데몬을 짜는 방법을 떠올리기 쉽습니다.
-하지만 macOS는 정적 바이너리를 지원하지 않아서, 어떤 언어로 짜든 프로세스가 떠 있는 동안에는 `dyld`와 시스템 라이브러리가 메모리를 차지합니다.
+## Design: the best optimization is a process that does not exist
 
-그래서 기다리는 일은 아예 하지 않기로 했습니다.
+The project started with one goal: "the program that uses the fewest resources in the world."
+The obvious approach is a tiny daemon in assembly.
+But macOS does not support static binaries. Whatever the language, a running process holds memory for `dyld` and the system libraries.
+
+So meonsan does not wait at all.
 
 ```
-launchd (macOS에 원래 떠 있음)
-   │  1200초마다
+launchd (already running on macOS)
+   │  every 1200 s
    ▼
-meonsan ──▶ 최근 입력이 5분 이내인가? ──아니오──▶ 종료
-               │ 예
+meonsan ──▶ any input in the last 5 min? ──no──▶ exit
+               │ yes
                ▼
-          CFUserNotification으로 알림 요청 (20초 뒤 자동으로 닫힘) ──▶ 즉시 종료
+          request a notice with CFUserNotification (closes after 20 s) ──▶ exit immediately
 ```
 
-알림창은 macOS의 UserNotificationCenter가 띄우고 닫습니다.
-먼산 프로세스는 요청만 보내고 바로 끝나므로, 창이 떠 있는 20초 동안에도 먼산은 실행 중이 아닙니다.
+macOS's UserNotificationCenter shows and closes the window.
+meonsan only sends the request and exits, so it is not running even while the window is on screen.
 
-## 측정
+## Measurements
 
-"어셈블리가 정말 의미가 있나?"를 숫자로 확인했습니다.
-먼산과, 아무 일도 하지 않는 빈 프로그램들을 Apple Silicon Mac에서 25회 번갈아 실행했습니다.
-아래 값은 중앙값입니다.
+Does the assembly actually matter? I measured it.
+meonsan and empty programs ran 25 times, interleaved, on an Apple Silicon Mac.
+The values are medians.
 
-| 대상 | 최대 RSS | 메모리 footprint | 실행 명령어 수 | 파일 크기 |
+| Program | Max RSS | Memory footprint | Instructions retired | File size |
 |---|---|---|---|---|
-| **먼산 (arm64 어셈블리)** | **5,168 KB** | **1,504 KB** | **21.6M** | **33 KB** |
-| 빈 `main()` + CoreFoundation + IOKit | 5,072 KB | 1,504 KB | 20.8M | |
-| 빈 `main()` (libSystem만) | 1,648 KB | 1,120 KB | 11.2M | |
+| **meonsan (arm64 assembly)** | **5,168 KB** | **1,504 KB** | **21.6M** | **33 KB** |
+| Empty `main()` + CoreFoundation + IOKit | 5,072 KB | 1,504 KB | 20.8M | |
+| Empty `main()` (libSystem only) | 1,648 KB | 1,120 KB | 11.2M | |
 
-실행 비용의 96%는 아무 일도 하지 않는 빈 프로그램이 CoreFoundation을 불러오는 데 쓰입니다.
-먼산의 코드가 실제로 쓰는 몫은 명령어 약 0.8M, 메모리 약 96KB입니다.
+96% of the cost of a run is an empty program loading CoreFoundation.
+meonsan's own code accounts for about 0.8M instructions and about 96 KB of memory.
 
-개발 중에 같은 동작을 하는 Rust(`no_std`, `opt-level="z"`, LTO) 버전과도 비교했습니다.
-어셈블리가 모든 항목에서 앞섰지만 차이는 최대 RSS 64KB, footprint 48KB, 파일 크기 16KB 정도였습니다.
-이 Rust 버전은 저장소에 넣지 않았으므로 이 비교는 직접 재현할 수 없습니다.
+During development I also compared a Rust version with the same behavior (`no_std`, `opt-level="z"`, LTO).
+Assembly won on every metric, but only by 64 KB of max RSS, 48 KB of footprint, and 16 KB of file size.
+That Rust version is not in this repository, so you cannot reproduce this comparison.
 
-결국 언어를 바꿔서 얻는 이득보다 상주 프로세스를 없애서 얻는 이득이 훨씬 큽니다.
-그리고 이 모든 비용이 20분에 한 번, 보통 0.01초 동안만 발생합니다.
-위 측정은 아이콘 없이 실행한 결과입니다.
-설치본처럼 먼산 아이콘을 붙이면 최대 RSS만 48KB 늘고, footprint와 명령어 수는 그대로였습니다(5회 측정).
+Removing the resident process saves far more than changing the language.
+And all of this cost happens once every 20 minutes, usually for less than 0.01 s.
+These measurements ran without the icon.
+With the icon, as installed, max RSS grows by 48 KB and the footprint and instruction count stay the same (5 runs).
 
-직접 재 보려면 `make bench`(5회) 또는 `bench/run.sh 25`를 실행하세요.
-매 회차마다 진짜 알림창이 하나씩 뜹니다.
+To measure it yourself, run `make bench` (5 runs) or `bench/run.sh 25`.
+Each round shows a real notice window.
 
-## 설치
+## Install
 
-Apple Silicon Mac이면 다른 준비물은 없습니다.
+You need an Apple Silicon Mac and nothing else.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/plzfday/meonsan/main/install.sh | sh
 ```
 
-| 하고 싶은 것 | 명령어 |
+| To do this | Run this |
 |---|---|
-| 30분 간격으로 설치 | `curl -fsSL .../install.sh \| MEONSAN_INTERVAL=1800 sh` |
-| 지금 바로 알림 띄워 보기 | `launchctl kickstart gui/$(id -u)/com.meonsan` |
-| 제거 | `curl -fsSL .../install.sh \| sh -s -- --uninstall` |
+| Install with a 30-minute interval | `curl -fsSL .../install.sh \| MEONSAN_INTERVAL=1800 sh` |
+| Show a notice now | `launchctl kickstart gui/$(id -u)/com.meonsan` |
+| Uninstall | `curl -fsSL .../install.sh \| sh -s -- --uninstall` |
 
-설치 스크립트가 하는 일은 세 가지뿐입니다.
-GitHub Releases에서 33KB 실행 파일을 `~/.local/bin/meonsan`에 받고, `~/Library/LaunchAgents/com.meonsan.plist`를 만들고, launchd에 등록합니다.
-실행 파일은 GitHub Actions가 이 저장소의 소스로 직접 빌드해 올립니다(`.github/workflows/release.yml`).
-`sudo`는 쓰지 않으며, 다시 실행해도 같은 상태로 덮어씁니다.
+The install script does three things.
+It downloads the 33 KB binary from GitHub Releases to `~/.local/bin/meonsan`, writes `~/Library/LaunchAgents/com.meonsan.plist`, and registers it with launchd.
+GitHub Actions builds the binary from this repository's source (`.github/workflows/release.yml`).
+The script does not use `sudo`, and running it again overwrites the same files.
 
-### 소스에서 빌드하기
+### Build from source
 
-Xcode Command Line Tools(`clang`)가 있다면 직접 빌드할 수도 있습니다.
+If you have the Xcode Command Line Tools (`clang`), you can build it yourself.
 
 ```sh
 git clone https://github.com/plzfday/meonsan && cd meonsan
-make install      # 제거는 make uninstall
+make install      # make uninstall to remove
 ```
 
-## 바꿔 쓰기
+## Customize
 
-| 바꿀 것 | 위치 |
+| To change | Where |
 |---|---|
-| 알림 간격 (기본 1200초) | 설치할 때 `MEONSAN_INTERVAL` 환경 변수 |
-| 자리 비움 기준 (기본 5분) | `asm/meonsan.s`의 `movz/movk x9` (나노초) |
-| 창이 떠 있는 시간 (기본 20초) | `asm/meonsan.s`의 `fmov d0, #20.0` |
-| 문구 | `asm/meonsan.s` 맨 아래 `l_header`, `l_message` |
-| 아이콘 | `assets/make-icon.swift`를 고친 뒤 `make icon`, 또는 `assets/icon.png`를 원하는 PNG로 교체 |
+| Interval (default 1200 s) | The `MEONSAN_INTERVAL` environment variable at install time |
+| Away threshold (default 5 min) | `movz/movk x9` in `asm/meonsan.s` (nanoseconds) |
+| How long the window stays (default 20 s) | `fmov d0, #20.0` in `asm/meonsan.s` |
+| Notice text | `l_header` and `l_message` at the end of `asm/meonsan.s` (UTF-8) |
+| Icon | Edit `assets/make-icon.swift` and run `make icon`, or replace `assets/icon.png` with any PNG |
 
-소스를 수정했다면 `make install`을 다시 실행하면 됩니다.
+After you change the source, run `make install` again.
 
-## 한계
+## Limitations
 
-- **Apple Silicon 전용입니다.** Intel Mac에서는 실행되지 않습니다.
-- **"연속으로 20분 사용"이 아니라 "20분 간격"입니다.** 정확하게 세려면 상주 프로세스가 필요해서, 리소스 0이라는 목표와 맞바꾸지 않았습니다.
-- **잠자기에서 깨어날 때** launchd가 밀린 실행을 바로 처리해서 알림이 일찍 뜰 수 있습니다. 자리 비움 검사가 대부분 걸러 줍니다.
+- **Apple Silicon only.** It does not run on Intel Macs.
+- **"Every 20 minutes", not "after 20 minutes of continuous use".** Counting continuous use needs a resident process, and that would break the zero-resource goal.
+- **The notice takes keyboard focus.** If you are typing when it appears, your next keystrokes go to the notice. See [docs/manual-test.md](docs/manual-test.md) to test this yourself.
+- **After waking from sleep**, launchd runs the missed job right away, so a notice can appear early. The away check filters out most of these.
 
-[^1]: Talens-Estarelles C. 외, "The effects of breaks on digital eye strain, dry eye and binocular vision: Testing the 20-20-20 rule", *Contact Lens and Anterior Eye* 46(2), 2023. [PubMed 35963776](https://pubmed.ncbi.nlm.nih.gov/35963776/). 대조군이 없는 소규모 연구이고, 눈물막과 안구 표면 수치는 변하지 않았습니다.
+[^1]: Talens-Estarelles C. et al., "The effects of breaks on digital eye strain, dry eye and binocular vision: Testing the 20-20-20 rule", *Contact Lens and Anterior Eye* 46(2), 2023. [PubMed 35963776](https://pubmed.ncbi.nlm.nih.gov/35963776/). This was a small study with no control group, and tear film and ocular surface measurements did not change.
 
-## 라이선스
+## License
 
-MIT. [LICENSE](LICENSE)를 참고하세요.
+MIT. See [LICENSE](LICENSE).

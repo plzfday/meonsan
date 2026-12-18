@@ -15,7 +15,10 @@ icon:
 bench: build/meonsan
 	bench/run.sh
 
+try: build/meonsan
+	scripts/try.sh
+
 clean:
 	rm -rf build
 
-.PHONY: install uninstall icon bench clean
+.PHONY: install uninstall icon bench try clean
