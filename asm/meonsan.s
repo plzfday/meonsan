@@ -1,11 +1,12 @@
-// meonsan: arm64 Mach-O. Shows the 20-20-20 notice unless the user has been idle for 5+ minutes.
-// Usage: meonsan [icon-path [header message]]. Without header and message, uses the built-in Korean text.
+// meonsan: arm64 Mach-O. Shows the 20-20-20 notice unless the user has been idle for 5+ minutes
+// or the pause file's modification time is in the future.
+// Usage: meonsan [icon-path [header message [pause-file]]]. Without header and message, uses the built-in Korean text.
 
 .section __TEXT,__text,regular,pure_instructions
 .globl _main
 .p2align 2
 _main:
-    stp     x29, x30, [sp, #-80]!
+    stp     x29, x30, [sp, #-224]!     // [sp+64] CFNumber value, [sp+80..224) struct stat
     mov     x29, sp
     stp     x19, x20, [sp, #16]
     stp     x21, x22, [sp, #32]
@@ -18,6 +19,17 @@ _main:
     cmp     w0, #4
     b.lt    Largs_done
     ldp     x20, x23, [x1, #16]         // argv[2], argv[3]
+    cmp     w0, #5
+    b.lt    Largs_done
+    ldr     x0, [x1, #32]               // argv[4]: pause file
+    add     x1, sp, #80
+    bl      _stat
+    cbnz    w0, Largs_done              // no pause file
+    mov     x0, #0
+    bl      _time
+    ldr     x8, [sp, #128]              // st_mtimespec.tv_sec (offset 48 in struct stat)
+    cmp     x8, x0
+    b.gt    Ldone                       // paused until a future time
 Largs_done:
 
     adrp    x0, l_iohid@PAGE
@@ -82,7 +94,7 @@ Ldone:
     ldr     x23, [sp, #48]
     ldp     x21, x22, [sp, #32]
     ldp     x19, x20, [sp, #16]
-    ldp     x29, x30, [sp], #80
+    ldp     x29, x30, [sp], #224
     ret
 
 // x1 = C string -> x0 = CFStringRef (UTF-8). Tail call, keeps caller's frame.

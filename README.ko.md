@@ -34,6 +34,7 @@ curl -fsSL https://raw.githubusercontent.com/plzfday/meonsan/main/install.sh | s
 - **33KB, 손으로 쓴 arm64 어셈블리.** 실행 파일 하나가 하는 일의 전부입니다. 깨어나서 알림을 띄우고 곧바로 종료합니다. 보통 0.01초 안에 끝나고, 처음 한 번 디스크에서 불러올 때도 0.3초를 넘지 않았습니다.
 - **알아서 닫히는 창.** 알림창은 정확히 20초 뒤 사라집니다. 창이 닫히면 다시 화면을 보면 됩니다. 버튼을 누를 필요가 없습니다.
 - **자리에 없으면 조용히.** 5분 넘게 키보드와 마우스 입력이 없으면 알림을 건너뜁니다. 회의에 다녀왔는데 알림창이 쌓여 있는 일이 없습니다.
+- **잠시 끄기는 저절로 풀립니다.** 발표나 화면 공유처럼 꼭 꺼야 할 때는 `meonsan-pause 60`으로 60분만 끕니다. 다시 켜는 걸 잊어도 됩니다.
 - **권한 요청 없음.** 알림 권한, 손쉬운 사용 권한, 앱 번들 모두 필요 없습니다.
 - **설치와 제거가 각각 명령어 한 줄.** 컴파일러도, Homebrew도, 관리자 비밀번호도 필요 없습니다.
 
@@ -98,10 +99,12 @@ curl -fsSL https://raw.githubusercontent.com/plzfday/meonsan/main/install.sh | s
 | 30분 간격으로 설치 | `curl -fsSL .../install.sh \| MEONSAN_INTERVAL=1800 sh` |
 | 알림 언어 고르기 (`ko` 또는 `en`) | `curl -fsSL .../install.sh \| MEONSAN_LANG=ko sh` |
 | 지금 바로 알림 띄워 보기 | `launchctl kickstart gui/$(id -u)/com.meonsan` |
+| 60분 동안 끄기 (시간이 지나면 저절로 다시 켜짐) | `~/.local/bin/meonsan-pause 60` |
+| 끈 것을 바로 다시 켜기 | `~/.local/bin/meonsan-pause off` |
 | 제거 | `curl -fsSL .../install.sh \| sh -s -- --uninstall` |
 
-설치 스크립트가 하는 일은 세 가지뿐입니다.
-GitHub Releases에서 33KB 실행 파일을 `~/.local/bin/meonsan`에 받고, `~/Library/LaunchAgents/com.meonsan.plist`를 만들고, launchd에 등록합니다.
+설치 스크립트가 하는 일은 네 가지뿐입니다.
+GitHub Releases에서 33KB 실행 파일을 `~/.local/bin/meonsan`에 받고, 셸 스크립트 `~/.local/bin/meonsan-pause`를 만들고, `~/Library/LaunchAgents/com.meonsan.plist`를 만들고, launchd에 등록합니다.
 실행 파일은 GitHub Actions가 이 저장소의 소스로 직접 빌드해 올립니다(`.github/workflows/release.yml`).
 `sudo`는 쓰지 않으며, 다시 실행해도 같은 상태로 덮어씁니다.
 
@@ -131,7 +134,8 @@ make install      # 제거는 make uninstall
 
 - **Apple Silicon 전용입니다.** Intel Mac에서는 실행되지 않습니다.
 - **"연속으로 20분 사용"이 아니라 "20분 간격"입니다.** 정확하게 세려면 상주 프로세스가 필요해서, 리소스 0이라는 목표와 맞바꾸지 않았습니다.
-- **알림창이 키보드 포커스를 가져갑니다.** 타이핑 중에 알림이 뜨면 이어서 친 글자는 알림창으로 갑니다. 테스트 방법은 [docs/manual-test.md](docs/manual-test.md)에 있습니다.
+- **알림창이 키보드 포커스를 가져갑니다.** 알림창이 떠 있는 동안 친 글자는 원래 앱에 들어가지 않습니다. Enter로 닫히지는 않으며, 창이 닫히면 포커스가 원래 앱으로 돌아옵니다. 테스트 방법은 [docs/manual-test.md](docs/manual-test.md)에 있습니다.
+- **방해 금지 모드에서도 알림이 뜹니다.** 집중할 때일수록 눈을 쉬어야 한다고 봐서 일부러 그렇게 뒀습니다. 집중 모드 상태를 읽으려면 권한이 필요하기도 합니다. 꼭 꺼야 할 때는 `meonsan-pause`를 쓰세요.
 - **잠자기에서 깨어날 때** launchd가 밀린 실행을 바로 처리해서 알림이 일찍 뜰 수 있습니다. 자리 비움 검사가 대부분 걸러 줍니다.
 
 [^1]: Talens-Estarelles C. 외, "The effects of breaks on digital eye strain, dry eye and binocular vision: Testing the 20-20-20 rule", *Contact Lens and Anterior Eye* 46(2), 2023. [PubMed 35963776](https://pubmed.ncbi.nlm.nih.gov/35963776/). 대조군이 없는 소규모 연구이고, 눈물막과 안구 표면 수치는 변하지 않았습니다.

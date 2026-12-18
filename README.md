@@ -36,6 +36,7 @@ So meonsan's first goal is to cost nothing when it runs all day, every day.
 - **33 KB of hand-written arm64 assembly.** The binary starts, shows the notice, and exits. A run usually takes under 0.01 s, and a cold start from disk took no more than 0.3 s.
 - **The notice closes itself.** The window disappears after exactly 20 seconds. When it closes, go back to your screen. You do not need to click anything.
 - **Quiet when you are away.** If there was no keyboard or mouse input for more than 5 minutes, meonsan skips the notice. You do not come back from a meeting to a stack of windows.
+- **Pausing undoes itself.** When you must turn it off, for a talk or a screen share, `meonsan-pause 60` turns it off for 60 minutes only. You cannot forget to turn it back on.
 - **No permissions.** meonsan needs no notification permission, no Accessibility permission, and no app bundle.
 - **One command to install, one to remove.** No compiler, no Homebrew, and no administrator password.
 
@@ -100,10 +101,12 @@ curl -fsSL https://raw.githubusercontent.com/plzfday/meonsan/main/install.sh | s
 | Install with a 30-minute interval | `curl -fsSL .../install.sh \| MEONSAN_INTERVAL=1800 sh` |
 | Choose the notice language (`en` or `ko`) | `curl -fsSL .../install.sh \| MEONSAN_LANG=ko sh` |
 | Show a notice now | `launchctl kickstart gui/$(id -u)/com.meonsan` |
+| Pause for 60 minutes (resumes by itself) | `~/.local/bin/meonsan-pause 60` |
+| Resume now | `~/.local/bin/meonsan-pause off` |
 | Uninstall | `curl -fsSL .../install.sh \| sh -s -- --uninstall` |
 
-The install script does three things.
-It downloads the 33 KB binary from GitHub Releases to `~/.local/bin/meonsan`, writes `~/Library/LaunchAgents/com.meonsan.plist`, and registers it with launchd.
+The install script does four things.
+It downloads the 33 KB binary from GitHub Releases to `~/.local/bin/meonsan`, writes the `~/.local/bin/meonsan-pause` shell script, writes `~/Library/LaunchAgents/com.meonsan.plist`, and registers it with launchd.
 GitHub Actions builds the binary from this repository's source (`.github/workflows/release.yml`).
 The script does not use `sudo`, and running it again overwrites the same files.
 
@@ -133,7 +136,8 @@ After you change the source, run `make install` again.
 
 - **Apple Silicon only.** It does not run on Intel Macs.
 - **"Every 20 minutes", not "after 20 minutes of continuous use".** Counting continuous use needs a resident process, and that would break the zero-resource goal.
-- **The notice takes keyboard focus.** If you are typing when it appears, your next keystrokes go to the notice. See [docs/manual-test.md](docs/manual-test.md) to test this yourself.
+- **The notice takes keyboard focus.** While the notice is on screen, what you type does not reach your app. Enter does not close the notice, and when it closes, focus returns to your app. See [docs/manual-test.md](docs/manual-test.md) to test this yourself.
+- **The notice appears in Do Not Disturb.** This is on purpose: focused work is when your eyes need the break most. Reading the Focus state would also need a permission. When you must turn it off, use `meonsan-pause`.
 - **After waking from sleep**, launchd runs the missed job right away, so a notice can appear early. The away check filters out most of these.
 
 [^1]: Talens-Estarelles C. et al., "The effects of breaks on digital eye strain, dry eye and binocular vision: Testing the 20-20-20 rule", *Contact Lens and Anterior Eye* 46(2), 2023. [PubMed 35963776](https://pubmed.ncbi.nlm.nih.gov/35963776/). This was a small study with no control group, and tear film and ocular surface measurements did not change.
