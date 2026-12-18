@@ -1,6 +1,7 @@
 #!/bin/sh
 # Install:   curl -fsSL https://raw.githubusercontent.com/plzfday/meonsan/main/install.sh | sh
 # Interval:  curl -fsSL ... | MEONSAN_INTERVAL=1800 sh
+# Language:  curl -fsSL ... | MEONSAN_LANG=en sh   (en or ko; default follows the system language)
 # Uninstall: curl -fsSL ... | sh -s -- --uninstall
 set -eu
 
@@ -12,20 +13,43 @@ DOMAIN="gui/$(id -u)"
 RELEASE=https://github.com/plzfday/meonsan/releases/latest/download
 INTERVAL="${MEONSAN_INTERVAL:-1200}"
 
+system_lang() {
+  case "$(defaults read -g AppleLanguages 2>/dev/null | sed -n '2s/[^a-zA-Z-]//gp')" in
+    ko*) echo ko ;;
+    *) echo en ;;
+  esac
+}
+LANG_CODE="${MEONSAN_LANG:-$(system_lang)}"
+case "$LANG_CODE" in
+  ko)
+    HEADER='먼 산 볼 시간'
+    MESSAGE='20초 동안 6m 이상 떨어진 곳을 바라보세요.
+이 창은 20초 뒤에 저절로 닫힙니다.'
+    ;;
+  en)
+    HEADER='Time to look far away'
+    MESSAGE='Look at something at least 20 feet (6 m) away for 20 seconds.
+This window closes by itself in 20 seconds.'
+    ;;
+  *) echo "MEONSAN_LANG must be en or ko: $LANG_CODE" >&2; exit 1 ;;
+esac
+# say <Korean> <English>
+say() { if [ "$LANG_CODE" = ko ]; then echo "$1"; else echo "$2"; fi; }
+
 if [ "${1:-}" = --uninstall ]; then
   launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || true
   rm -f "$PLIST" "$BIN"
   rm -rf "$(dirname "$ICON")"
-  echo "먼산을 제거했습니다."
+  say "먼산을 제거했습니다." "meonsan is uninstalled."
   exit 0
 fi
 
 if [ "$(uname -s)" != Darwin ] || [ "$(uname -m)" != arm64 ]; then
-  echo "먼산은 Apple Silicon Mac 전용입니다." >&2
+  say "먼산은 Apple Silicon Mac 전용입니다." "meonsan runs only on Apple Silicon Macs." >&2
   exit 1
 fi
 case "$INTERVAL" in
-  '' | *[!0-9]*) echo "MEONSAN_INTERVAL은 초 단위 숫자여야 합니다: $INTERVAL" >&2; exit 1 ;;
+  '' | *[!0-9]*) say "MEONSAN_INTERVAL은 초 단위 숫자여야 합니다: $INTERVAL" "MEONSAN_INTERVAL must be a number of seconds: $INTERVAL" >&2; exit 1 ;;
 esac
 
 # fetch <local file or empty> <release asset> <destination>
@@ -51,6 +75,8 @@ cat > "$PLIST" <<PLIST
 	<array>
 		<string>$BIN</string>
 		<string>$ICON</string>
+		<string>$HEADER</string>
+		<string>$MESSAGE</string>
 	</array>
 	<key>StartInterval</key>
 	<integer>$INTERVAL</integer>
@@ -62,5 +88,6 @@ PLIST
 
 launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || true
 launchctl bootstrap "$DOMAIN" "$PLIST"
-echo "먼산을 설치했습니다. ${INTERVAL}초마다 알림이 뜹니다."
-echo "지금 바로 보기: launchctl kickstart $DOMAIN/$LABEL"
+say "먼산을 설치했습니다. ${INTERVAL}초마다 알림이 뜹니다." "meonsan is installed. A notice appears every ${INTERVAL} s."
+say "알림 언어: 한국어 (영어로 바꾸려면 MEONSAN_LANG=en 으로 다시 설치)" "Notice language: English (to use Korean, install again with MEONSAN_LANG=ko)"
+say "지금 바로 보기: launchctl kickstart $DOMAIN/$LABEL" "Show a notice now: launchctl kickstart $DOMAIN/$LABEL"

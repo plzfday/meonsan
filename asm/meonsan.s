@@ -1,15 +1,24 @@
 // meonsan: arm64 Mach-O. Shows the 20-20-20 notice unless the user has been idle for 5+ minutes.
-// Usage: meonsan [icon-path]
+// Usage: meonsan [icon-path [header message]]. Without header and message, uses the built-in Korean text.
 
 .section __TEXT,__text,regular,pure_instructions
 .globl _main
 .p2align 2
 _main:
-    stp     x29, x30, [sp, #-64]!
+    stp     x29, x30, [sp, #-80]!
     mov     x29, sp
     stp     x19, x20, [sp, #16]
     stp     x21, x22, [sp, #32]
+    str     x23, [sp, #48]
     ldr     x21, [x1, #8]               // argv[1]; NULL when absent since argv is NULL-terminated
+    adrp    x20, l_header@PAGE
+    add     x20, x20, l_header@PAGEOFF
+    adrp    x23, l_message@PAGE
+    add     x23, x23, l_message@PAGEOFF
+    cmp     w0, #4
+    b.lt    Largs_done
+    ldp     x20, x23, [x1, #16]         // argv[2], argv[3]
+Largs_done:
 
     adrp    x0, l_iohid@PAGE
     add     x0, x0, l_iohid@PAGEOFF
@@ -30,11 +39,11 @@ _main:
     bl      _IORegistryEntryCreateCFProperty
     cbz     x0, Lshow
 
-    str     xzr, [sp, #48]
+    str     xzr, [sp, #64]
     mov     x1, #4                      // kCFNumberSInt64Type
-    add     x2, sp, #48
+    add     x2, sp, #64
     bl      _CFNumberGetValue
-    ldr     x8, [sp, #48]
+    ldr     x8, [sp, #64]
     movz    x9, #0xB800                 // 300 s in ns = 0x45_D964_B800
     movk    x9, #0xD964, lsl #16
     movk    x9, #0x45, lsl #32
@@ -53,12 +62,10 @@ Lshow:
     bl      _CFURLCreateWithFileSystemPath
     mov     x22, x0
 Lno_icon:
-    adrp    x1, l_header@PAGE
-    add     x1, x1, l_header@PAGEOFF
+    mov     x1, x20
     bl      Lcfstr
     mov     x19, x0
-    adrp    x1, l_message@PAGE
-    add     x1, x1, l_message@PAGEOFF
+    mov     x1, x23
     bl      Lcfstr
     mov     x5, x0
     mov     x4, x19
@@ -72,9 +79,10 @@ Lno_icon:
 
 Ldone:
     mov     w0, #0
+    ldr     x23, [sp, #48]
     ldp     x21, x22, [sp, #32]
     ldp     x19, x20, [sp, #16]
-    ldp     x29, x30, [sp], #64
+    ldp     x29, x30, [sp], #80
     ret
 
 // x1 = C string -> x0 = CFStringRef (UTF-8). Tail call, keeps caller's frame.

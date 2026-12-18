@@ -14,6 +14,7 @@ curl -fsSL https://raw.githubusercontent.com/plzfday/meonsan/main/install.sh | s
 ```
 
 터미널에 한 줄 붙여 넣으면 끝입니다. 20분 뒤 첫 알림이 뜹니다.
+알림 문구는 시스템 언어에 따라 한국어나 영어로 나옵니다.
 
 ## 왜 필요한가
 
@@ -95,6 +96,7 @@ curl -fsSL https://raw.githubusercontent.com/plzfday/meonsan/main/install.sh | s
 | 하고 싶은 것 | 명령어 |
 |---|---|
 | 30분 간격으로 설치 | `curl -fsSL .../install.sh \| MEONSAN_INTERVAL=1800 sh` |
+| 알림 언어 고르기 (`ko` 또는 `en`) | `curl -fsSL .../install.sh \| MEONSAN_LANG=ko sh` |
 | 지금 바로 알림 띄워 보기 | `launchctl kickstart gui/$(id -u)/com.meonsan` |
 | 제거 | `curl -fsSL .../install.sh \| sh -s -- --uninstall` |
 
@@ -119,7 +121,8 @@ make install      # 제거는 make uninstall
 | 알림 간격 (기본 1200초) | 설치할 때 `MEONSAN_INTERVAL` 환경 변수 |
 | 자리 비움 기준 (기본 5분) | `asm/meonsan.s`의 `movz/movk x9` (나노초) |
 | 창이 떠 있는 시간 (기본 20초) | `asm/meonsan.s`의 `fmov d0, #20.0` |
-| 문구 | `asm/meonsan.s` 맨 아래 `l_header`, `l_message` |
+| 알림 언어 | 설치할 때 `MEONSAN_LANG=ko` 또는 `en` (기본값: 시스템 언어) |
+| 문구 | `~/Library/LaunchAgents/com.meonsan.plist`의 마지막 `<string>` 두 개. 고친 뒤 `launchctl bootout gui/$(id -u)/com.meonsan` 다음 `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.meonsan.plist`로 다시 불러오기 |
 | 아이콘 | `assets/make-icon.swift`를 고친 뒤 `make icon`, 또는 `assets/icon.png`를 원하는 PNG로 교체 |
 
 소스를 수정했다면 `make install`을 다시 실행하면 됩니다.

@@ -16,9 +16,7 @@ curl -fsSL https://raw.githubusercontent.com/plzfday/meonsan/main/install.sh | s
 ```
 
 That is the whole setup. The first reminder appears 20 minutes later.
-
-> [!NOTE]
-> The notice text is in Korean. To change it, see [Customize](#customize).
+The notice is in English or Korean, following your system language.
 
 ## Why
 
@@ -100,6 +98,7 @@ curl -fsSL https://raw.githubusercontent.com/plzfday/meonsan/main/install.sh | s
 | To do this | Run this |
 |---|---|
 | Install with a 30-minute interval | `curl -fsSL .../install.sh \| MEONSAN_INTERVAL=1800 sh` |
+| Choose the notice language (`en` or `ko`) | `curl -fsSL .../install.sh \| MEONSAN_LANG=ko sh` |
 | Show a notice now | `launchctl kickstart gui/$(id -u)/com.meonsan` |
 | Uninstall | `curl -fsSL .../install.sh \| sh -s -- --uninstall` |
 
@@ -124,7 +123,8 @@ make install      # make uninstall to remove
 | Interval (default 1200 s) | The `MEONSAN_INTERVAL` environment variable at install time |
 | Away threshold (default 5 min) | `movz/movk x9` in `asm/meonsan.s` (nanoseconds) |
 | How long the window stays (default 20 s) | `fmov d0, #20.0` in `asm/meonsan.s` |
-| Notice text | `l_header` and `l_message` at the end of `asm/meonsan.s` (UTF-8) |
+| Notice language | `MEONSAN_LANG=en` or `ko` at install time (default: your system language) |
+| Notice text | The last two `<string>` entries in `~/Library/LaunchAgents/com.meonsan.plist`. Reload with `launchctl bootout gui/$(id -u)/com.meonsan` and then `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.meonsan.plist` |
 | Icon | Edit `assets/make-icon.swift` and run `make icon`, or replace `assets/icon.png` with any PNG |
 
 After you change the source, run `make install` again.
